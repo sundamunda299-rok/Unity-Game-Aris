@@ -1,5 +1,13 @@
 # Unity-Game-Aris handoff
 
+## 2026-12-13 IST · #201 verification on the merged tree
+
+The final PR head 2d8c00f1 and merge 2f6abe80 have identical trees. All 13 main push workflows succeeded. The isolated export passed 1,284 Python unit tests, 18 C# runners, 20 source checks, 52 DXC compilations, Android script compilation (19 assemblies), and 116 GLES3x plus 116 Vulkan shader program compilations. Terrain seams and 7,508 placements were checked separately. Legacy vendor reconstruction and pose image evidence were not validated on this tree.
+
+Unity 6000.3.26f1 Null graphics Play Mode measured 57,974 intervals across four 100-rival starts and three Play Again transitions. Zero missing windows, missing snapshots, frame gaps or runtime errors on this series. Measured duration was 300/66/300/300 seconds. Overall gate FAILED. First match lacked loot and a measured kill. Second ended early. Third and fourth covered kills, loot, driving and exits. Five-minute runs had P95 16.74 ms, P99 16.77 ms, maxima 37.18/22.42/17.91 ms. Mean Editor GC allocation was 13,700 B/frame. A 28.54 ms vehicle build fell in the spike window of match one. Largest raw initial world transition was 1.54 s. Target and drop shared the passive HUD layer in the three long matches. No Android frame pacing or thermal conclusion.
+
+A separate Mesa OpenGL capture under the Adreno render profile produced 21 HUD frames at 640×360 before stalling. Two initial frames had cyan artifacts. The remaining samples showed terrain, player and HUD. Both visual sessions were stopped after software rendering stalled. No phone or native Vulkan runtime verification. Evidence remains temporary in the Codespace only. Production worktree is clean on main. The local preservation branch from the preceding checkpoint remains intact.
+
 ## 2026-12-12 · #201 merged and Codespace synchronized
 
 Merged #201 at 2f6abe80b1456094b4476a845090342590f83466 with the exact reviewed tree dc14c123ecba181cdaa7172572d6430c071cd101. All ten applicable PR workflows passed, one conditional workflow skipped. Remote main, origin/main and clean Codespace main matched after fast-forward. Thirteen unrelated working files from fix/rival-live-motion-20261212 were saved locally on preserve/rival-live-motion-20261212-201 at e38301bc5dd439a3500cbd316c36b13a8380ab4e. Their full patch and SHA-256 checks matched before and after switch. Do not discard that unpublished branch. Unity retest on an isolated source export is pending. Android device frame pacing and thermal status remain unverified.
