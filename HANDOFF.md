@@ -1,5 +1,9 @@
 # Unity-Game-Aris handoff
 
+## 2026-12-12 · #201 merged and Codespace synchronized
+
+Merged #201 at 2f6abe80b1456094b4476a845090342590f83466 with the exact reviewed tree dc14c123ecba181cdaa7172572d6430c071cd101. All ten applicable PR workflows passed, one conditional workflow skipped. Remote main, origin/main and clean Codespace main matched after fast-forward. Thirteen unrelated working files from fix/rival-live-motion-20261212 were saved locally on preserve/rival-live-motion-20261212-201 at e38301bc5dd439a3500cbd316c36b13a8380ab4e. Their full patch and SHA-256 checks matched before and after switch. Do not discard that unpublished branch. Unity retest on an isolated source export is pending. Android device frame pacing and thermal status remain unverified.
+
 ## 2026-12-12 · Compass isolation and interrupted follow-up soak
 
 Continued PR #201 on 2d8c00f165dc161f7c0aec882d627222c17253bd. Both moving bearings now share a passive child canvas when the first supply flight begins. Five viewport geometry cases passed. Awaiting fresh CI and Unity verification. At b2ae0576 the full Python discovery run passed 1,284 tests and all 18 standalone C# drivers succeeded. The additional CPU-only soak reached at least 153 seconds before loss of the hosting session. Its first 105–120 second interval had a 16.73 ms P95. Treat the run as incomplete until the real logs are reconciled. No device FPS, thermal or rendered acceptance. Preserve separate local rival presentation changes and the open #194 draft.
