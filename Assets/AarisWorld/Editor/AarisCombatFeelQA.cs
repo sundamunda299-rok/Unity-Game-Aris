@@ -1074,6 +1074,113 @@ namespace Aaris.MapReview.Editor
             fire.OnPointerUp(confirm);
             Check(!actions.FireHeld && gun.Magazine == afterConfirmation,
                 "Aim handoff cannot keep Fire held or spend extra rounds");
+
+            VerifyTwoThumbAim(motor, actions, fire, left);
+
+            // The preceding equipment and handoff tests changed recoil and
+            // yaw without a camera update. Present that pose before comparing
+            // the next two real LateUpdate directions against it.
+            Call(motor, "PlaceCamera", true);
+            float startPitch = (float)Read(motor, "pitch") - (float)Read(motor, "recoilPitchOffset");
+            Check(Mathf.Abs(motor.AimCamera.transform.forward.y + Mathf.Sin(startPitch * Mathf.Deg2Rad)) < .001f,
+                "The fire reversal starts on the current motor pitch");
+
+            // Replay two aim contacts in one Play Mode tick. The dedicated
+            // look thumb pans horizontally with a slight opposing wobble.
+            // Alternate missing and duplicate uGUI callbacks on both buttons.
+            foreach (var button in new[] { fire, left })
+            {
+                LateFrame();
+                Set(motor, "lookFinger", 49);
+                Set(motor, "fireDragFrame", -1);
+                var contact = Finger(50);
+                contact.position = new Vector2(300f, 180f);
+                button.OnPointerDown(contact);
+                int magazine = gun.Magazine;
+                float rise = Mathf.Max(360, Screen.height) * .10f;
+                foreach (float dy in new[] { rise, -rise })
+                {
+                    float yaw = (float)Read(motor, "yaw"), pitch = (float)Read(motor, "pitch");
+                    float forwardY = motor.AimCamera.transform.forward.y;
+                    contact.position += new Vector2(1f, dy);
+                    if (dy < 0f) button.OnDrag(contact);
+                    var sample = new Touch { fingerId = contact.pointerId, phase = TouchPhase.Moved,
+                        position = contact.position, deltaPosition = Vector2.zero };
+                    Call(button, "ReconcileFireMotion", sample);
+                    button.OnDrag(contact);
+                    Call(motor, "ApplyTouchLook", new Vector2(8f, -Mathf.Sign(dy)));
+                    Call(motor, "ApplyTouchLook", Vector2.zero);
+                    Vector2 turn = AarisThirdPersonPlayer.SwipeDegrees(new Vector2(8f, dy), Screen.height);
+                    Check(actions.FireHeld && Mathf.Abs((float)Read(motor, "yaw") - yaw - turn.x) < .001f &&
+                        Mathf.Abs((float)Read(motor, "pitch") - pitch + turn.y) < .001f,
+                        button.name + " applies the pan and vertical correction exactly once, dy=" + dy);
+                    Call(motor, "LateUpdate");
+                    Check((motor.AimCamera.transform.forward.y - forwardY) * dy > 0f &&
+                        gun.Magazine == magazine - 1, button.name + " follows the correction during fire");
+                }
+                button.OnPointerUp(contact);
+                Set(motor, "lookFinger", -1);
+                Check(!actions.FireHeld, button.name + " releases after vertical reversal");
+            }
+        }
+
+        // Feed the same cached touch snapshot used by the Android motor after
+        // the real HUD callbacks. No sensor or Input module is installed here.
+        private static void VerifyTwoThumbAim(AarisThirdPersonPlayer motor, AarisBattleActions actions,
+            AarisHudButton right, AarisHudButton left)
+        {
+            var type = typeof(AarisHudButton);
+            var touches = (Touch[])type.GetField("frameTouches", Static).GetValue(null);
+            var frame = type.GetField("sampledFrame", Static);
+            var count = type.GetField("sampledCount", Static);
+            var oldFrame = frame.GetValue(null);
+            var oldCount = count.GetValue(null);
+            var saved = touches[0];
+            int oldFinger = (int)Read(motor, "lookFinger");
+            Vector2 oldPosition = (Vector2)Read(motor, "lastLookPosition");
+            try
+            {
+                frame.SetValue(null, Time.frameCount);
+                count.SetValue(null, 1);
+                foreach (var button in new[] { right, left })
+                {
+                    var trigger = new PointerEventData(EventSystem.current) { pointerId = 71 };
+                    Set(motor, "fireDragFrame", -1);
+                    button.OnPointerDown(trigger);
+                    void Drag(Vector2 fire, Vector2 pan, Vector2 expected, TouchPhase phase)
+                    {
+                        float pitch = (float)Read(motor, "pitch"), yaw = (float)Read(motor, "yaw");
+                        Set(motor, "lookFinger", 72);
+                        Set(motor, "lastLookPosition", Vector2.zero);
+                        touches[0] = new Touch { fingerId = 72, phase = phase, position = pan };
+                        trigger.position += fire;
+                        button.OnDrag(trigger);
+                        button.OnDrag(trigger);
+                        Call(motor, "ReadPointerInput", 1);
+                        Vector2 degrees = AarisThirdPersonPlayer.SwipeDegrees(expected, Screen.height);
+                        float actualPitch = pitch - (float)Read(motor, "pitch");
+                        Check(actions.FireHeld && Mathf.Abs(actualPitch - degrees.y) < .001f &&
+                            Mathf.Abs((float)Read(motor, "yaw") - yaw - degrees.x) < .001f,
+                            $"{button.name} {phase} with second thumb, vertical {actualPitch} expected {degrees.y}");
+                    }
+                    Drag(new Vector2(1, 36), new Vector2(12, -1), new Vector2(12, 36), TouchPhase.Moved);
+                    Drag(new Vector2(-1, -36), new Vector2(-12, 1), new Vector2(-12, -36), TouchPhase.Moved);
+                    Drag(Vector2.up, Vector2.down * 7f, Vector2.down * 7f, TouchPhase.Moved);
+                    Drag(Vector2.up * 7f, Vector2.up * 7f, Vector2.up * 7f, TouchPhase.Ended);
+                    Drag(Vector2.up * 5f, Vector2.down * 60f, Vector2.up * 5f, TouchPhase.Canceled);
+                    Drag(Vector2.down * 5f, Vector2.zero, Vector2.down * 5f, TouchPhase.Stationary);
+                    button.OnCancel(trigger);
+                    Check(!actions.FireHeld, "Two-thumb cancellation released the trigger");
+                }
+            }
+            finally
+            {
+                touches[0] = saved;
+                count.SetValue(null, oldCount);
+                frame.SetValue(null, oldFrame);
+                Set(motor, "lookFinger", oldFinger);
+                Set(motor, "lastLookPosition", oldPosition);
+            }
         }
 
         private static void VerifyConfirmedDamageNumbers(AarisCombatFeedbackHUD hud,
